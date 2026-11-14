@@ -1,10 +1,10 @@
 /**
- * The one-entry menu the Chat text-interaction surface renders.
+ * The menu the Chat text-interaction surface renders.
  *
  * The surface positions and dismisses itself, so this component owns only the
- * label and the click: hand the captured selection to the composer as a quote,
- * which focuses the editor and leaves the caret after the quote so the reader
- * keeps typing.
+ * rows: hand the captured selection to the composer as a quote, or put it on the
+ * clipboard. The copy row exists because opening this menu replaces the browser
+ * menu, which is where copying a selection used to live.
  */
 
 import type { AskAgentMenuProps, ReactLike, SessionSnapshotLike } from './api.ts'
@@ -23,6 +23,13 @@ export function acceptsQuote(session: SessionSnapshotLike): boolean {
   if (session.removed) return false
   const subagent = session.subagent
   return subagent === null || subagent.address.mode === 'continuable'
+}
+
+/** One row of the menu: its identity, its localized label, and what selecting it does. */
+interface MenuRow {
+  readonly id: string
+  readonly label: string
+  run(): void
 }
 
 /**
@@ -51,16 +58,31 @@ export function makeAskAgentMenu(React: ReactLike): (props: AskAgentMenuProps) =
       clearSelection()
       dismiss()
     }
+    const copy = (): void => {
+      const text = readText()
+      const clipboard: Clipboard | undefined = navigator.clipboard
+      if (text === null || clipboard === undefined) {
+        dismiss()
+        return
+      }
+      // The row closes either way, and a refusal leaves the selection untouched.
+      void clipboard.writeText(text).then(() => { dismiss() }).catch(() => { dismiss() })
+    }
+    const rows: readonly MenuRow[] = [
+      { id: 'ask', label: t('action.ask'), run: ask },
+      { id: 'copy', label: t('action.copy'), run: copy },
+    ]
     return h(React.Fragment, null,
       h('div', { className: `${PREFIX}-menu`, role: 'menu' },
-        h('button', {
+        ...rows.map(row => h('button', {
+          key: row.id,
           type: 'button',
           role: 'menuitem',
           className: `${PREFIX}-item`,
-          // Keeping the selection alive matters more than focusing the button:
-          // a default pointer-down would collapse the range the quote reads.
+          // Keeping the selection alive matters more than focusing the row:
+          // a default pointer-down would collapse the range the rows read.
           onPointerDown: (event: { preventDefault(): void }) => { event.preventDefault() },
-          onClick: ask,
-        }, t('action.ask'))))
+          onClick: row.run,
+        }, row.label))))
   }
 }
