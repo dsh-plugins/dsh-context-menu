@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Context menu actions",
-    "description": "Scaffold for adding custom actions to DeepSeek Harness right-click menus. This version registers no actions, so every existing menu stays unchanged."
+    "description": "Adds Ask agent to the right-click menu over settled agent output. Select text in a reply or its reasoning, right-click, and choose Ask agent: the selection enters the composer as a quote and the caret lands after it, ready for your follow-up. Right-clicking without a selection, or selecting inside your own message, keeps the browser menu. Turning the plugin off removes the entry."
   }
 }

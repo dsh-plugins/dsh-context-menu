@@ -2,39 +2,46 @@
 
 DeepSeek Harness 的右键菜单增强插件（`@dsh-plugin/dsh-context-menu`，仓库：<https://github.com/dsh-plugins/dsh-context-menu>）。
 
-当前是**空壳脚手架**：包清单、Cordis 补丁、宿主半与浏览器半模块、中英文本地化与图标都已就位，但尚未注册任何菜单项。
-安装并启用后不会改变任何现有右键菜单。
+## 功能
+
+在**已完成的 agent 输出**（回复正文或思考内容）中选中文字后右键，菜单出现 **询问agent**。
+点击后，选中文字以引用块形式进入输入框，光标停在引用之后，可直接继续输入要问的内容。
+
+未选中文字、在选区之外右键，或在自己发送的消息里右键时，不拦截浏览器默认菜单。
 
 ## 状态
 
 | 项目 | 状态 |
 | --- | --- |
-| 包骨架（清单 / 补丁 / 导出 / 本地化 / 图标） | 已完成 |
-| 浏览器半接入 `contextMenus` 服务 | 已声明依赖，未注册贡献 |
-| 具体菜单项与操作 | 待实现 |
+| 「询问agent」菜单项（agent 输出内、有选区时） | 已实现 |
+| 选中内容以引用进入输入框并聚焦光标 | 已实现 |
+| 中英文案 | 已实现 |
+| 其他目标（文件、目录、会话、链接）的右键增强 | 未实现 |
 
-## 结构
+## 使用
 
-```
-.
-├── package.json        # 包清单：bundle 补丁与 dsh.client 声明
-├── cordis.patch.yml    # 插入插件行
-├── index.js            # 宿主半：apply() 占位
-├── client.js           # 浏览器半：模块加载器工厂，apply() 占位
-├── locale/en.json      # 英文显示元数据
-├── locale/zh.json      # 中文显示元数据
-├── icon.svg            # 插件图标
-└── AGENTS.md           # 仓库协作约定
-```
+1. 安装并启用插件，刷新页面。
+2. 在 agent 已完成的回复里选中一句话（也可以选思考内容）。
+3. 在选区内右键，菜单出现 **询问agent**。
+4. 点击后输入框里出现引用块，光标在引用末尾，继续输入即可。
 
-## 开发
+## 实现
 
-右键菜单的扩展点在 `@deepseek-ai/dsh-client-ui-context-menu`：浏览器半声明 `inject: ['contextMenus']`，
-在 `apply` 内用 `ctx.effect(() => ctx.contextMenus.register({ id, target, order, resolve }))` 注册贡献，
-`resolve` 返回带稳定 ID 的本地化操作。目标族（`session`、`file`、`directory`、`url`、`image`、`tab`）由该包定义，
-新增目标族需要对其 `/client` 类型做声明合并。
+- **浏览器半**（`client.js`）通过 `ctx.uiConversation.interactions.register()` 注册 `contextmenu` 手势处理器：
+  只有在 `[data-text-interaction-source]` 内、有非空选区、且选区不在 `[data-message-bubble]`（用户消息气泡）内时才接管手势，
+  先 `preventDefault()` 抑制原生菜单，再 `open()` 打开自己的浮层。
+- 浮层渲染在 `conversation.chat.text-interaction` 这个 keyed Slot 上，key 与手势处理器 id 相同（`ask-agent`）。
+  会话服务负责把它定位到鼠标位置，并在点击别处、滚动、选区变化时关闭。
+- 点击菜单项调用 `inputActions.insertQuote(text)`：把选区作为引用块写入输入框，并自动聚焦、把光标停在引用之后。
+  这条路径与内置的「引用文本」浮动按钮一致。
+- 文案通过 `ctx.locale.register('askAgent', …)` 注册，界面只用 `--dsw-*` 主题令牌。
+- **宿主半**（`index.js`）为空：本功能全部在浏览器侧完成。
 
-本仓库当前只保留接线位置，未添加任何 `register` 调用。
+## 已知限制
+
+- 只接管 agent 输出内的选区；用户自己发送的消息保留浏览器默认菜单。
+- 有选区时原生右键菜单会被替换为只含「询问agent」的菜单，因此该次右键不再提供浏览器自带的「复制」等项。
+- 输入框不处于普通编辑状态（例如正在提交）时，`insertQuote` 返回 false，本次点击不写入内容。
 
 ## 许可
 
