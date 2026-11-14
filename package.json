@@ -2,7 +2,7 @@
   "name": "@dsh-plugin/dsh-context-menu",
   "version": "0.1.0",
   "type": "module",
-  "description": "Skeleton bundle for extending DeepSeek Harness right-click menus with custom actions.",
+  "description": "Adds Ask agent to the right-click menu over settled agent output; the selection enters the composer as a quote.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -17,22 +17,38 @@
     "deepseek-harness",
     "context-menu"
   ],
-  "main": "./index.js",
+  "main": "./lib/index.js",
   "exports": {
-    ".": "./index.js",
-    "./client": "./client.js",
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg"
   },
   "files": [
-    "index.js",
-    "client.js",
+    "lib",
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",
     "README.md",
     "LICENSE"
   ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node build.mjs",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "^4.1.0"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "^4.1.0",
+    "@types/node": "^22.10.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=24.9.0",
+    "dsh": ">=0.2.0-0"
+  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
@@ -48,5 +64,6 @@
       ]
     }
   },
-  "icon": "./icon.svg"
+  "icon": "./icon.svg",
+  "packageManager": "pnpm@12.18.0"
 }

@@ -25,17 +25,50 @@ DeepSeek Harness 的右键菜单增强插件（`@dsh-plugin/dsh-context-menu`，
 3. 在选区内右键，菜单出现 **询问agent**。
 4. 点击后输入框里出现引用块，光标在引用末尾，继续输入即可。
 
+## 开发
+
+源码是 TypeScript，`tsc` 只做类型检查（`noEmit`），产物由 esbuild 打包：
+
+```bash
+pnpm install
+pnpm run typecheck   # tsc -p tsconfig.json
+pnpm run build       # tsc + node build.mjs → lib/index.js、lib/client.js
+```
+
+`lib/` 是构建产物并随仓库提交，安装插件时直接读它。
+
+```
+.
+├── src/
+│   ├── index.ts            # 宿主半：只有 apply()，不注册任何服务
+│   ├── client.ts           # 浏览器半入口：loader.load + 注册
+│   ├── shared.ts           # SOURCE / NS / INTERACTION_ID
+│   └── client/
+│       ├── api.ts          # 本地声明的 ReactLike、手势与服务类型
+│       ├── interaction.ts  # 右键手势处理器与选区归属判断
+│       ├── menu.ts         # 菜单组件
+│       ├── locales.ts      # 中英文案
+│       └── styles.ts       # 以 <style> 注入的样式表
+├── lib/                    # 构建产物（index.js、client.js）
+├── build.mjs               # 两个 esbuild 打包任务
+├── tsconfig.json
+├── cordis.patch.yml
+├── locale/                 # 插件显示元数据（en/zh）
+└── icon.svg
+```
+
 ## 实现
 
-- **浏览器半**（`client.js`）通过 `ctx.uiConversation.interactions.register()` 注册 `contextmenu` 手势处理器：
-  只有在 `[data-text-interaction-source]` 内、有非空选区、且选区不在 `[data-message-bubble]`（用户消息气泡）内时才接管手势，
-  先 `preventDefault()` 抑制原生菜单，再 `open()` 打开自己的浮层。
-- 浮层渲染在 `conversation.chat.text-interaction` 这个 keyed Slot 上，key 与手势处理器 id 相同（`ask-agent`）。
-  会话服务负责把它定位到鼠标位置，并在点击别处、滚动、选区变化时关闭。
-- 点击菜单项调用 `inputActions.insertQuote(text)`：把选区作为引用块写入输入框，并自动聚焦、把光标停在引用之后。
-  这条路径与内置的「引用文本」浮动按钮一致。
-- 文案通过 `ctx.locale.register('askAgent', …)` 注册，界面只用 `--dsw-*` 主题令牌。
-- **宿主半**（`index.js`）为空：本功能全部在浏览器侧完成。
+- **手势**：`ctx.uiConversation.interactions.register()` 注册 `contextmenu` 处理器。只有同时满足以下条件才接管：
+  选区落在 `[data-text-interaction-source]` 内（Chat 只给**已完成的** agent 消息和思考内容打这个标记）、
+  有非空选区且右键点落在选区矩形内、选区不在 `[data-message-bubble]`（用户消息气泡）内、会话可写。
+  满足时 `preventDefault()` 抑制原生菜单，再 `open()` 打开浮层。
+- **浮层**：渲染在 `conversation.chat.text-interaction` 这个 keyed Slot 上，key 与手势 id 相同（`ask-agent`）。
+  定位、滚动跟随、点别处关闭都由 Chat 的会话服务负责，插件不碰 DOM 定位。
+- **点击**：调用 `inputActions.insertQuote(text)`——与内置「引用文本」浮动按钮同一条路径。
+  它把选区作为引用块写入输入框，并自动聚焦、把光标停在引用之后。
+- **样式**：`src/client/styles.ts` 的字符串由 `ctx.effect` 注入为带 `data-plugin` 标记的 `<style>`，随插件卸载移除；只用 `--dsw-*` 令牌。
+- **类型**：不 import 任何 Harness Client 包，`src/client/api.ts` 按运行中安装的实际接口本地声明，避免版本耦合。
 
 ## 已知限制
 
