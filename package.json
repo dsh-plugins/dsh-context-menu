@@ -1,0 +1,49 @@
+{
+  "name": "@dsh-plugin/dsh-context-menu",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Skeleton bundle for extending DeepSeek Harness right-click menus with custom actions.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dsh-plugins/dsh-context-menu.git"
+  },
+  "homepage": "https://github.com/dsh-plugins/dsh-context-menu",
+  "bugs": {
+    "url": "https://github.com/dsh-plugins/dsh-context-menu/issues"
+  },
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "context-menu"
+  ],
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-context-menu"
+      ]
+    }
+  },
+  "icon": "./icon.svg"
+}

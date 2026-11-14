@@ -1,0 +1,4 @@
+- insert:
+    - id: context-menu
+      name: '@dsh-plugin/dsh-context-menu'
+      config: {}

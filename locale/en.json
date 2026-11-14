@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Context menu actions",
+    "description": "Scaffold for adding custom actions to DeepSeek Harness right-click menus. This version registers no actions, so every existing menu stays unchanged."
+  }
+}
